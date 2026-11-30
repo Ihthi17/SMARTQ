@@ -5,6 +5,8 @@ import { processRecurringSeries } from '../appointments/recurring.service.js';
 import { cleanupExpiredWaitingList } from '../appointments/waiting-list.service.js';
 import { processAutoRecalls } from '../appointments/queue-recall.service.js';
 
+import { processQueueNotifications } from './queueNotification.service.js';
+
 let timer;
 let processing = false;
 
@@ -53,6 +55,9 @@ export const processAppointmentMaintenance = async () => {
       console.error('Waiting list cleanup failed:', error);
     }
   }
+
+  // Reminders, delay notices and approaching-turn alerts
+  await processQueueNotifications();
 
   // Process auto-recalls for called customers
   if ((await Setting.get('queue_recall_enabled', true)) === true) {

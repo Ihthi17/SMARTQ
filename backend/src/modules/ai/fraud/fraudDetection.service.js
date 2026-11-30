@@ -29,11 +29,13 @@ const checkDuplicateBookings = async (appointment) => {
     }
 
     // Check for same email/phone with different names
-    const emailMatches = await Appointment.find({
-      customerEmail: appointment.customerEmail,
-      customerName: { $ne: appointment.customerName },
-      _id: { $ne: appointment._id },
-    }).lean();
+    const emailMatches = appointment.customerEmail
+      ? await Appointment.find({
+        customerEmail: appointment.customerEmail,
+        customerName: { $ne: appointment.customerName },
+        _id: { $ne: appointment._id },
+      }).lean()
+      : [];
 
     if (emailMatches.length > 0) {
       score += 20;

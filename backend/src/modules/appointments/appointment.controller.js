@@ -8,6 +8,7 @@ import { createAppointment, dayStart, issueAppointmentQrToken, validateQrToken, 
 import { getQueueSnapshot, notifyQueueChanged } from '../queue/queue.service.js';
 import { writeAuditLog } from '../settings/audit.service.js';
 import { User } from '../users/user.model.js';
+import { activeLocationProviderFilter } from '../locations/location.providerFilter.js';
 import { sendEmail } from '../notifications/email.service.js';
 import { sendSms, sendWhatsApp } from '../notifications/sms.service.js';
 import { Notification } from '../notifications/notification.model.js';
@@ -101,7 +102,7 @@ const updateCheckInWaitTime = async (appointment) => {
 
 export const listProviders = async (_req, res, next) => {
   try {
-    const providers = await Provider.find({ isActive: true })
+    const providers = await Provider.find(await activeLocationProviderFilter())
       .select('name code type services serviceConfigurations branch avgServiceMinutes workingHours')
       .sort('name')
       .lean();

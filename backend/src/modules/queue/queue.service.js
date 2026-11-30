@@ -3,6 +3,7 @@ import { Appointment } from '../appointments/appointment.model.js';
 import { QueueSession } from './queueSession.model.js';
 import { Setting } from '../settings/setting.model.js';
 import { ensureTokenAllocated } from '../appointments/token.service.js';
+import { notifyApproachingTurns, notifyCalled, notifyFeedbackRequest, fireAndForget } from '../notifications/queueNotification.service.js';
 
 const beginningOfDay = (input = new Date()) => {
   const date = new Date(input);
@@ -181,6 +182,10 @@ export const callNext = async ({ providerId, branchCode, queueDate = new Date() 
   session.currentToken = appointment.tokenNumber;
   await session.save();
   await emitUpdate(req, scope);
+  fireAndForget(async () => {
+    await notifyCalled(appointment);
+    await notifyApproachingTurns(scope);
+  });
   return appointment;
 };
 
@@ -208,6 +213,10 @@ export const completeCurrent = async ({ providerId, branchCode, queueDate = new 
   if (!appointment) throw Object.assign(new Error('There is no active service to complete.'), { statusCode: 409 });
   await QueueSession.updateOne(scope, { $inc: { servedCount: 1 } });
   await emitUpdate(req, scope);
+  fireAndForget(async () => {
+    await notifyFeedbackRequest(appointment);
+    await notifyApproachingTurns(scope);
+  });
   return appointment;
 };
 
@@ -220,6 +229,7 @@ export const cancelQueueEntry = async ({ appointmentId, providerId, branchCode, 
   );
   if (!appointment) throw Object.assign(new Error('Queue entry was not found or cannot be cancelled.'), { statusCode: 404 });
   await emitUpdate(req, scope);
+  fireAndForget(() => notifyApproachingTurns(scope));
   return appointment;
 };
 

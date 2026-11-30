@@ -3,6 +3,18 @@ import api from '../api/axiosInstance';
 
 let googleMapsInstance = null;
 let loadingPromise = null;
+let authFailed = null;
+const authListeners = new Set();
+
+// Google calls this global when the key is rejected (bad key, API not enabled,
+// billing off, referrer restriction). Without it the map just renders blank.
+if (typeof window !== 'undefined') {
+  window.gm_authFailure = () => {
+    authFailed =
+      'Google rejected the Maps API key. Enable "Maps JavaScript API", "Places API" and "Geocoding API", turn on billing, and allow this site (e.g. http://localhost:5173/*) in the key restrictions.';
+    authListeners.forEach((fn) => fn(authFailed));
+  };
+}
 
 /**
  * Hook to load Google Maps API with Places library
@@ -12,8 +24,14 @@ let loadingPromise = null;
  */
 export function useGoogleMaps() {
   const [isLoaded, setIsLoaded] = useState(!!googleMapsInstance);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(authFailed);
   const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    const fn = (msg) => setError(msg);
+    authListeners.add(fn);
+    return () => authListeners.delete(fn);
+  }, []);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -29,8 +47,14 @@ export function useGoogleMaps() {
       loadingPromise = (async () => {
         try {
           // Fetch the API key from backend
-          const { data } = await api.get('/settings/maps-key');
-          const apiKey = data?.key;
+          let apiKey = '';
+          try {
+            const { data } = await api.get('/settings/maps-key');
+            apiKey = data?.key;
+          } catch (e) {
+            console.warn('Could not fetch maps key from backend, using env fallback');
+          }
+          apiKey = (apiKey || import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '').trim();
 
           if (!apiKey) {
             throw new Error('Google Maps API key not configured. Please set it in System Settings > Location.');
@@ -39,7 +63,7 @@ export function useGoogleMaps() {
           // Load Google Maps directly via script tag (more reliable)
           return new Promise((resolve, reject) => {
             const script = document.createElement('script');
-            script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places,maps&loading=async`;
+            script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places`;
             script.async = true;
             script.defer = true;
             

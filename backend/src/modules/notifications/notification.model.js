@@ -5,7 +5,7 @@ const notificationSchema = new mongoose.Schema(
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true },
     appointmentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Appointment', index: true },
     channel: { type: String, enum: ['email', 'sms', 'whatsapp', 'in_app'], required: true },
-    category: { type: String, enum: ['booking_confirmation', 'appointment_reminder', 'queue_approaching', 'queue_called', 'cancellation', 'general'], required: true },
+    category: { type: String, enum: ['booking_confirmation', 'appointment_reminder', 'queue_approaching', 'queue_called', 'queue_delay', 'checkin_reminder', 'feedback_request', 'cancellation', 'general'], required: true },
     recipient: { type: String, required: true, trim: true },
     subject: { type: String, trim: true, maxlength: 200 },
     message: { type: String, required: true, maxlength: 2000 },

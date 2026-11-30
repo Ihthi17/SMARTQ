@@ -121,6 +121,22 @@ export function LocationPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoaded, maps]);
 
+  // If the user typed an address but didn't pick a suggestion, geocode it
+  const geocodeTyped = () => {
+    const cur = latestRef.current;
+    if (!maps?.Geocoder || !cur.address || (cur.lat && cur.lng)) return;
+    new maps.Geocoder().geocode({ address: cur.address }, (results, status) => {
+      if (status !== 'OK' || !results?.[0]) return;
+      const loc = results[0].geometry.location;
+      onChange({
+        address: results[0].formatted_address || cur.address,
+        lat: loc.lat(),
+        lng: loc.lng(),
+        placeId: results[0].place_id || '',
+      });
+    });
+  };
+
   const emitAddress = (newAddress) => {
     onChange({
       address: newAddress,
@@ -207,6 +223,13 @@ export function LocationPicker({
           type="text"
           value={address}
           onChange={(e) => emitAddress(e.target.value)}
+          onBlur={() => setTimeout(geocodeTyped, 300)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              geocodeTyped();
+            }
+          }}
           placeholder="Search for a place or type the address"
           disabled={disabled}
           autoComplete="off"
@@ -226,29 +249,7 @@ export function LocationPicker({
           style={{ width: '100%', height: '300px', display: isLoaded ? 'block' : 'none' }}
           className="rounded-lg border border-slate-300"
         />
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label className="block text-sm font-medium text-slate-700">Latitude</label>
-          <input
-            type="number" min="-90" max="90" step="any"
-            value={lat}
-            onChange={(e) => emitLat(e.target.value)}
-            placeholder="-90 to 90"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5"
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-slate-700">Longitude</label>
-          <input
-            type="number" min="-180" max="180" step="any"
-            value={lng}
-            onChange={(e) => emitLng(e.target.value)}
-            placeholder="-180 to 180"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5"
-          />
-        </div>
+        <p className="mt-1 text-xs text-slate-500">Search an address, or click / drag the pin on the map to set the location.</p>
       </div>
     </div>
   );

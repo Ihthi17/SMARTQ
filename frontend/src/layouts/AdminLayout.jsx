@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import {
   LayoutDashboard, Users, Settings, LogOut, Menu, X, ChevronDown, ShieldCheck, PanelLeftClose, PanelLeftOpen,
-  ChevronRight, UserCircle, CalendarDays, ListOrdered, BriefcaseBusiness, MonitorPlay, MapPin,
+  ChevronRight, UserCircle, CalendarDays, ListOrdered, BriefcaseBusiness, MonitorPlay, MapPin, MessageSquare,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axiosInstance';
@@ -14,6 +14,7 @@ const navItems = [
   { to: '/admin/roles', label: 'Role management', icon: ShieldCheck, roles: ['SUPER_ADMIN'] },
   { to: '/admin/appointments', label: 'Appointments', icon: CalendarDays, roles: ['SUPER_ADMIN', 'admin', 'staff'], permission: 'appointments.view' },
   { to: '/admin/analytics', label: 'Analytics', icon: LayoutDashboard, roles: ['SUPER_ADMIN', 'admin', 'staff'], permission: 'appointments.view' },
+  { to: '/admin/feedback', label: 'Feedback', icon: MessageSquare, roles: ['SUPER_ADMIN', 'admin', 'staff'], permission: 'appointments.view' },
   { to: '/admin/queue', label: 'Queue control', icon: ListOrdered, roles: ['SUPER_ADMIN', 'admin', 'staff'], permission: 'queue.view' },
   { to: '/queue-display', label: 'Live queue display', icon: MonitorPlay, roles: ['SUPER_ADMIN', 'admin', 'staff'], permission: 'queue.view' },
   { to: '/admin/providers', label: 'Service management', icon: BriefcaseBusiness, roles: ['SUPER_ADMIN', 'admin', 'staff'], permission: 'providers.view' },

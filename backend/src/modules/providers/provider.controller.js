@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { Provider } from './provider.model.js';
+import { activeLocationProviderFilter } from '../locations/location.providerFilter.js';
 import { attachServiceCatalog } from './service.catalog.js';
 import { writeAuditLog } from '../settings/audit.service.js';
 
@@ -86,8 +87,8 @@ const normalizeServiceConfigurations = (configurations, services) => {
 
 export const listProviders = async (req, res, next) => {
   try {
-    // For queue display and public endpoints, always show only active providers
-    const filter = { isActive: true };
+    // Only providers backing an active Location (no leftover/orphan providers)
+    const filter = await activeLocationProviderFilter();
     const providers = await Provider.find(filter).sort('name').lean();
     return res.json(await attachServiceCatalog(providers));
   } catch (error) { next(error); }

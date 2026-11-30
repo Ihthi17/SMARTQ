@@ -22,6 +22,8 @@ import AppointmentManagement from './pages/admin/AppointmentManagement';
 import ProviderManagement from './pages/admin/ProviderManagement';
 import LocationManagement from './pages/admin/LocationManagement';
 import QueueAnalytics from './pages/admin/QueueAnalytics';
+import FeedbackManagement from './pages/admin/FeedbackManagement';
+import Feedback from './pages/customer/Feedback';
 import QueueControl from './pages/staff/QueueControl';
 import Home from './pages/customer/Home';
 import BookAppointment from './pages/customer/BookAppointment';
@@ -126,6 +128,7 @@ const App = () => {
       <Route path="/queue-status/:appointmentId" element={<QueueStatus />} />
       <Route path="/queue-display" element={<QueueDisplayPage />} />
       <Route path="/qr/:id/:token" element={<PublicQrPage />} />
+      <Route path="/feedback/:token" element={<Feedback />} />
 
       {/* ── Must-change-password (authenticated) ─ */}
       <Route path="/change-password"
@@ -150,6 +153,8 @@ const App = () => {
         element={<PermissionRoute permission="appointments.view"><AppointmentManagement /></PermissionRoute>} />
       <Route path="/admin/analytics"
         element={<PermissionRoute permission="appointments.view"><QueueAnalytics /></PermissionRoute>} />
+      <Route path="/admin/feedback"
+        element={<PermissionRoute permission="appointments.view"><FeedbackManagement /></PermissionRoute>} />
       <Route path="/admin/queue"
         element={<PermissionRoute permission="queue.view"><QueueControl /></PermissionRoute>} />
 

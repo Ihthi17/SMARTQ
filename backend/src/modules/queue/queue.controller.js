@@ -9,6 +9,7 @@ import {
   startQueue,
   startServing,
 } from './queue.service.js';
+import { notifyQueueDelay, fireAndForget } from '../notifications/queueNotification.service.js';
 import { writeAuditLog } from '../settings/audit.service.js';
 
 const scopeFrom = (req) => ({
@@ -70,6 +71,7 @@ export const pause = async (req, res, next) => {
     if (!session) return res.status(404).json({ message: 'Queue session not found.' });
     await writeAuditLog(req, { action: 'queue.paused', resource: 'queue', resourceId: scope.providerId, details: { branchCode: scope.branchCode, serviceCode: scope.serviceCode } });
     await notifyQueueChanged(req, scope);
+    fireAndForget(() => notifyQueueDelay({ providerId: scope.providerId, queueDate: session.queueDate, branchCode: scope.branchCode }));
     return res.json({ message: 'Queue paused.', session });
   } catch (error) { next(error); }
 };

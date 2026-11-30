@@ -63,6 +63,15 @@ const appointmentSchema = new mongoose.Schema(
     waitingListExpiresAt: { type: Date, sparse: true }, // When waiting list entry expires
     waitingListNotifiedAt: { type: Date, sparse: true }, // When customer was notified of slot availability
 
+    // Automatic notification flags (set once a notice has been sent)
+    reminderSentAt: Date,
+    approachingNotifiedAt: Date,
+    calledNotifiedAt: Date,
+    delayNotifiedAt: Date,
+    checkInNudgeAt: Date,
+    feedbackRequestedAt: Date,
+    feedbackTokenHash: { type: String, select: false }, // sha256 of the one-time feedback link token
+
     // Queue Recall/Remind Fields
     callStatus: { type: String, enum: ['not_called', 'called', 'recalled', 'no_response'], default: 'not_called' },
     calledAt: Date, // When customer was called for the first time
