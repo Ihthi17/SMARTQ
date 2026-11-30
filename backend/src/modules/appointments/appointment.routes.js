@@ -4,7 +4,7 @@ import {
   listProviders, listStaff, create, listMine, listAll, checkIn, getStatus, setPriority, cancel, updateAppointment,
   staffCheckIn, sendAppointmentAlert, deleteAppointment, sendNotification, getNotificationHistory, reject,
   confirmAppointment, getQrImage, getQrCode, refreshQrToken, scanQrToken, validateCheckInCode, checkInByCode, checkInAppointment, manualCheckIn,
-  downloadRequirementFile, updateTokenColor,
+  downloadRequirementFile, updateTokenColor, publicCancel,
 } from './appointment.controller.js';
 import {
   createRecurringSeries, getRecurringSeries, pauseRecurringSeries, resumeRecurringSeries, cancelRecurringSeries,
@@ -17,7 +17,7 @@ import {
   getCallStatusHistoryEndpoint, resetCallStatusEndpoint, getQueueRecallSettingsEndpoint,
 } from './queue-recall.controller.js';
 import {
-  scanRateLimiter, checkInRateLimiter, qrTokenRateLimiter, confirmRateLimiter,
+  scanRateLimiter, checkInRateLimiter, qrTokenRateLimiter, confirmRateLimiter, publicCancelRateLimiter,
 } from './appointment.rateLimiter.js';
 import { uploadRequirementFiles } from './appointment-upload.js';
 
@@ -28,6 +28,7 @@ const manageAppointments = [protect, authorizePermission('appointments.manage')]
 router.get('/providers', listProviders);
 router.get('/staff', ...viewAppointments, listStaff);
 router.post('/', optionalProtect, uploadRequirementFiles, create);
+router.post('/public-cancel', publicCancelRateLimiter, publicCancel); // No login: reference ID + registered email
 router.get('/mine', protect, listMine);
 router.get('/', ...viewAppointments, listAll);
 router.get('/:id/requirements/:fieldName/:fileId', ...viewAppointments, downloadRequirementFile);

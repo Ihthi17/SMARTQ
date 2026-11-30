@@ -382,7 +382,7 @@ export const createAppointment = async ({
       const result = await sendEmail({
         to: appointment.customerEmail,
         subject: 'Smart Queue — Appointment Created',
-        html: `<p>Hello ${escapeHtml(appointment.customerName)},</p><p>Your appointment at ${escapeHtml(provider.name)} is booked for ${escapeHtml(start.toLocaleString())}.</p><p>Reference ID: ${escapeHtml(String(appointment._id))}</p><p>Admin will confirm your appointment and assign you a queue token.</p>`,
+        html: `<p>Hello ${escapeHtml(appointment.customerName)},</p><p>Your appointment at ${escapeHtml(provider.name)} is booked for ${escapeHtml(start.toLocaleString())}.</p><p>Reference ID: ${escapeHtml(String(appointment._id))}</p><p>Admin will confirm your appointment and assign you a queue token.</p><p>Status: <strong>Pending</strong></p><p>Need to cancel? Use the Cancel button on your booking confirmation page.</p>`,
         text: message,
       });
       notificationDelivery.email = result.mocked ? 'mocked' : 'sent';

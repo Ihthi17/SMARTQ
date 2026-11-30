@@ -81,3 +81,16 @@ export const confirmRateLimiter = rateLimit({
   legacyHeaders: false,
   keyGenerator: keyGen,
 });
+
+/**
+ * Rate limiter for public (no-login) cancellation.
+ * Limit: 5 attempts per 15 minutes per IP - blocks reference-id/email guessing.
+ */
+export const publicCancelRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: { message: 'Too many cancellation attempts. Please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: keyGen,
+});

@@ -39,6 +39,8 @@ export default function BookAppointment() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelled, setCancelled] = useState(false);
   const [intakeData, setIntakeData] = useState({});
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [form, setForm] = useState({
@@ -162,6 +164,22 @@ export default function BookAppointment() {
     } finally { setSubmitting(false); }
   };
 
+  const cancelAppointment = async () => {
+    if (!window.confirm('Cancel this appointment?')) return;
+    setCancelling(true);
+    try {
+      await api.post('/appointments/public-cancel', {
+        referenceId: confirmation.appointment._id,
+        email: confirmation.appointment.customerEmail,
+        reason: 'Cancelled by customer after booking',
+      });
+      setCancelled(true);
+      toast.success('Appointment cancelled. A confirmation email has been sent.');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not cancel the appointment.');
+    } finally { setCancelling(false); }
+  };
+
   if (confirmation) {
     const { appointment, provider: bookedAt, notificationDelivery } = confirmation;
     return (
@@ -171,6 +189,11 @@ export default function BookAppointment() {
           <p className="text-sm font-semibold uppercase tracking-wider text-teal-700">Appointment created</p>
           <h1 className="mt-2 text-2xl font-bold text-slate-900">Reference ID</h1>
           <p className="mt-2 font-mono text-lg text-slate-600 break-all">{appointment._id}</p>
+          <p className="mt-3">
+            <span className={`rounded-full px-3 py-1 text-xs font-semibold uppercase ${cancelled ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}`}>
+              {cancelled ? 'Cancelled' : 'Pending'}
+            </span>
+          </p>
           <p className="mt-4 text-slate-600">{bookedAt.name} · {appointment.serviceCode}</p>
           <p className="mt-1 text-sm text-slate-500">{new Date(appointment.scheduledStart).toLocaleString()}</p>
           
@@ -205,6 +228,14 @@ export default function BookAppointment() {
               View Live Queue
             </button>
           </div>
+          {!cancelled && appointment.customerEmail && (
+            <button
+              onClick={cancelAppointment} disabled={cancelling}
+              className="mt-4 rounded-lg border border-red-300 px-6 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
+            >
+              {cancelling ? 'Cancelling…' : 'Cancel appointment'}
+            </button>
+          )}
           
           <p className="mt-6 text-xs text-slate-500">
             Save your reference ID. You'll need it to track your appointment status.

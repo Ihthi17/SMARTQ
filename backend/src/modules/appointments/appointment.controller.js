@@ -633,6 +633,58 @@ export const cancel = async (req, res, next) => closeAppointment(req, res, next,
   failureMessage: 'Appointment not found or cannot be cancelled.',
 });
 
+/**
+ * Public (no-login) cancellation. The customer proves ownership with the
+ * reference ID (sent when the appointment was created) AND the email address
+ * the appointment was registered with. All lookup failures return the same
+ * generic 404 so reference IDs / emails cannot be enumerated.
+ */
+export const publicCancel = async (req, res, next) => {
+  try {
+    const referenceId = String(req.body?.referenceId || '').trim();
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    if (!referenceId || !email) {
+      return res.status(400).json({ message: 'Reference ID and email are required.' });
+    }
+    const notFound = { message: 'No cancellable appointment matches that reference ID and email.' };
+    if (!validateObjectId(referenceId) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(404).json(notFound);
+    }
+    const reason = String(req.body?.reason || '').trim().slice(0, 300);
+    const appointment = await Appointment.findOneAndUpdate(
+      { _id: referenceId, customerEmail: email, status: { $in: ['pending', 'confirmed', 'queued', 'waiting'] } },
+      {
+        $set: {
+          status: 'cancelled',
+          cancellationReason: reason ? `Cancelled by customer: ${reason}` : 'Cancelled by customer',
+          cancelledAt: new Date(),
+        },
+      },
+      { new: true },
+    );
+    if (!appointment) return res.status(404).json(notFound);
+
+    await writeAuditLog(req, {
+      action: 'appointment.cancelled_by_customer', resource: 'appointment', resourceId: appointment._id,
+    });
+    try {
+      await notifyQueueChanged(req, {
+        providerId: appointment.providerId, branchCode: appointment.branchCode,
+        queueDate: appointment.queueDate, serviceCode: appointment.serviceCode,
+      });
+    } catch (error) { console.error('Queue refresh after public cancel failed:', error.message); }
+    try {
+      await sendEmail({
+        to: appointment.customerEmail,
+        subject: 'Smart Queue — Appointment Cancelled',
+        html: `<p>Hello ${escapeHtml(appointment.customerName)},</p><p>Your appointment (Reference ID: ${escapeHtml(String(appointment._id))}) has been cancelled as requested.</p>`,
+        text: `Your appointment (Reference ID: ${appointment._id}) has been cancelled as requested.`,
+      });
+    } catch (error) { console.error('Cancellation email failed:', error.message); }
+    return res.json({ message: 'Your appointment has been cancelled.', referenceId: String(appointment._id) });
+  } catch (error) { next(error); }
+};
+
 export const reject = async (req, res, next) => closeAppointment(req, res, next, {
   action: 'appointment.rejected',
   reason: req.body?.reason || 'Rejected by administrator',
